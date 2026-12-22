@@ -1,6 +1,6 @@
 ﻿# .SYNOPSIS
 #    os4k2excel - OpenScape 4000 Port & Lizenz Export
-#    Version: M32.20261222.1448
+#    Version: M32.20261222.1455
 #
 #    Verarbeitet PORT-Daten aus der OpenScape 4000 API und erstellt eine Excel-Datei mit verknüpften Daten.
 #
@@ -203,7 +203,7 @@ if ([string]::IsNullOrWhiteSpace($ApiPasswordKlartext)) {
 }
 
 # --- Version ---
-$ScriptVersion = "M32.20261222.1448"
+$ScriptVersion = "M32.20261222.1455"
 Write-Host "os4k2excel Version: $ScriptVersion" -ForegroundColor Cyan
 
 # --- PERFORMANCE: Stapelgröße erhöhen ---
@@ -859,25 +859,6 @@ function Process-PortData {
         }
     }
 
-    # 2a2. Notiz an Kopfzellen, deren Spaltenname nicht für sich selbst spricht
-    $headerNotes = @{
-        'room'  = 'API-Feld: longname'
-        'text1' = 'API-Feld: text1 (im Manager standardmäßig „Info 1“, kann dort umbenannt sein)'
-        'text2' = 'API-Feld: text2 (im Manager standardmäßig „Info 2“, kann dort umbenannt sein)'
-    }
-    $noteSheets = @($DomainSwitchPairs | ForEach-Object { "$($_.Domain)-$($_.SwitchName)" }) + "Gesamt"
-    foreach ($wsName in $noteSheets) {
-        $ws = $excel.Workbook.Worksheets[$wsName]
-        if (-not $ws) { continue }
-        foreach ($cell in $ws.Cells["1:1"]) {
-            $header = "$($cell.Value)"
-            if ($headerNotes.ContainsKey($header) -and -not $cell.Comment) {
-                $note = $cell.AddComment($headerNotes[$header], "os4k2excel")
-                $note.AutoFit = $true
-            }
-        }
-    }
-
     # 2b. Gesamt formatieren
     $ws = $excel.Workbook.Worksheets["Gesamt"]
     if ($ws) {
@@ -1283,6 +1264,74 @@ function Process-PortData {
         if ($wsHvtEmpty -and $wsHvtEmpty.Dimension.Rows -gt 1) { $wsHvtEmpty.DeleteRow(2) }
         Close-ExcelPackage $excelHvtEmpty
     }
+
+    # --- Notizen an Kopfzellen, deren Spaltenname vom Originalfeld abweicht ---
+    $hvtNotes = @{}
+    foreach ($n in 1, 2) {
+        $hvtNotes["HVT${n}_Knoten"]      = "Originalfeld: PEN.node_$n"
+        $hvtNotes["HVT${n}_Unterknoten"] = "Originalfeld: PEN.subnode_$n"
+        $hvtNotes["HVT${n}_Bucht"]       = "Originalfeld: PEN.line_$n"
+        $hvtNotes["HVT${n}_Leiste"]      = "Originalfeld: PEN.strip_$n"
+        $hvtNotes["HVT${n}_Stift"]       = "Originalfeld: PEN.pin_$n"
+    }
+
+    $portNotes = @{
+        'room'                = 'Originalfeld: PERSPORT.longname'
+        'text1'               = 'Originalfeld: PERSPORT.text1 (im Manager standardmäßig „Info 1“, kann dort umbenannt sein)'
+        'text2'               = 'Originalfeld: PERSPORT.text2 (im Manager standardmäßig „Info 2“, kann dort umbenannt sein)'
+        'numbering_plan_info' = 'Originalfeld: NUMBERING_PLAN.info'
+        'cfw_dest'            = 'Originalfeld: CFW.dest'
+        'cfw_dtype'           = 'Originalfeld: CFW.dtype (Code in Klartext übersetzt)'
+        'cfw_service'         = 'Originalfeld: CFW.service (Code in Klartext übersetzt)'
+        'cfw_name'            = 'Originalfeld: CFW.name'
+        'cfw_itype'           = 'Originalfeld: CFW.itype (Code in Klartext übersetzt)'
+        'cfw_variant'         = 'Originalfeld: CFW.variant (Code in Klartext übersetzt)'
+        'cfw_activate'        = 'Originalfeld: CFW.activate (Code in Klartext übersetzt)'
+        'PickupGrpNum'        = 'Originalfeld: PICKUP_SUB.pickupgrpnum'
+        'HVT_Info'            = 'Originalfeld: PEN.info'
+    } + $hvtNotes
+
+    $huntNotes = @{
+        'huntgrp_domain'          = 'Originalfeld: HUNTGRP.domain'
+        'huntgrp_switch_name'     = 'Originalfeld: HUNTGRP.switch_name'
+        'huntgrp_huntgrpnum'      = 'Originalfeld: HUNTGRP.huntgrpnum'
+        'huntgrp_name'            = 'Originalfeld: HUNTGRP.name (beim Master ohne Namen grau aus dem Anzeigenamen ergänzt)'
+        'huntgrp_type'            = 'Originalfeld: HUNTGRP.type (Code in Klartext übersetzt)'
+        'huntgrp_position'        = 'Originalfeld: HUNTGRP.position'
+        'huntgrp_extension'       = 'Originalfeld: HUNTGRP.extension'
+        'huntgrp_service'         = 'Originalfeld: HUNTGRP.service'
+        'huntgrp_search_criteria' = 'Originalfeld: HUNTGRP.search_criteria'
+        'huntgrp_info'            = 'Originalfeld: HUNTGRP.info'
+        'huntgrp_overflow_ext'    = 'Originalfeld: HUNTGRP_SERVICE.overflow_ext'
+    }
+
+    $penSheetNotes = @{
+        'Switch'          = 'Originalfeld: PEN.switch_name'
+        'Baugruppentyp'   = 'Originalfeld: PEN.cardtyp (Code in Klartext übersetzt)'
+        'Reserviert'      = 'Originalfeld: PEN.reserved (Code in Klartext übersetzt)'
+        'Reserviert_Zeit' = 'Originalfeld: PEN.reserved_time'
+        'Beschreibung'    = 'Originalfeld: PEN.info'
+        'LIN_1'           = 'Originalfeld: PEN.lin1'
+        'LIN_2'           = 'Originalfeld: PEN.lin2'
+        'S0_Bus'          = 'Originalfeld: PEN.ctr_for_busy'
+    } + $hvtNotes
+
+    $sheetNotes = @{ 'Gesamt' = $portNotes; 'Sammelanschluss' = $huntNotes; 'HVT' = $penSheetNotes }
+    foreach ($pair in $DomainSwitchPairs) { $sheetNotes["$($pair.Domain)-$($pair.SwitchName)"] = $portNotes }
+
+    $excelNotes = Open-ExcelPackage -Path $ExcelFilePath
+    foreach ($wsName in $sheetNotes.Keys) {
+        $ws = $excelNotes.Workbook.Worksheets[$wsName]
+        if (-not $ws) { continue }
+        foreach ($cell in $ws.Cells["1:1"]) {
+            $header = "$($cell.Value)"
+            if ($sheetNotes[$wsName].ContainsKey($header) -and -not $cell.Comment) {
+                $note = $cell.AddComment($sheetNotes[$wsName][$header], "os4k2excel")
+                $note.AutoFit = $true
+            }
+        }
+    }
+    Close-ExcelPackage $excelNotes
 
     Write-Host "Verarbeitung abgeschlossen." -ForegroundColor Green
     "Verarbeitung abgeschlossen." | Out-File -FilePath $LogFilePath -Append

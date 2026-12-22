@@ -8,7 +8,7 @@
 |---|---|
 | 2026-12-22 | **New:** `company`, `location`, `building`, `room`, `text1` and `text2` columns directly after `department`, on the per-site sheets and on "Gesamt" |
 | 2026-12-22 | `room` is taken from the API field `longname`, which holds only 10 characters in PERSPORT according to the documentation |
-| 2026-12-22 | the header cells `room`, `text1` and `text2` carry an Excel note naming the API field (shown on mouse hover) |
+| 2026-12-22 | header cells whose column name differs from the original field carry an Excel note naming table and field (shown on mouse hover), also on "Sammelanschluss" and "HVT". Column names are unchanged |
 | 2026-12-22 | **Fix:** free texts starting with `=` were written as Excel formulas and could leave the file unreadable; they are now prefixed with a space |
 | 2026-12-22 | the values come from the PERSPORT table the script already queries, which carries them over from PERSDAT — no extra API call |
 
