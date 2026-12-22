@@ -2,6 +2,13 @@
 
 *Diese Seite auf Deutsch: [Change History](../de/Change-History.md)*
 
+## Version M32.20261222 (milestone 32)
+
+| Date | Change |
+|---|---|
+| 2026-12-22 | **New:** `company`, `text1` and `text2` columns directly after `department`, on the per-site sheets and on "Gesamt" |
+| 2026-12-22 | the values come from the PERSPORT table the script already queries, which carries them over from PERSDAT — no extra API call |
+
 ## Version M31.20260825 (milestone 31)
 
 | Date | Change |

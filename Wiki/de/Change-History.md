@@ -1,5 +1,12 @@
 # Change History
 
+## Version M32.20261222 (Meilenstein 32)
+
+| Datum | Änderung |
+|---|---|
+| 2026-12-22 | **Neu:** Spalten `company` (Firma), `text1` und `text2` direkt hinter `department` in den Standort-Blättern und im Blatt "Gesamt" |
+| 2026-12-22 | Die Werte stammen aus der ohnehin abgefragten Tabelle PERSPORT, die sie aus PERSDAT mitführt — kein zusätzlicher API-Aufruf |
+
 ## Version M31.20260825 (Meilenstein 31)
 
 | Datum | Änderung |
