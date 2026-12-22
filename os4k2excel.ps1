@@ -1,6 +1,6 @@
 ﻿# .SYNOPSIS
 #    os4k2excel - OpenScape 4000 Port & Lizenz Export
-#    Version: M31.20260825.1532
+#    Version: M32.20261222.1455
 #
 #    Verarbeitet PORT-Daten aus der OpenScape 4000 API und erstellt eine Excel-Datei mit verknüpften Daten.
 #
@@ -30,6 +30,8 @@
 #      2026-03-17: Neu: PEN/HVT-Zuordnung via -IncludePenData (OS4K-4).
 #      2026-03-24: Neu: Interaktive Credential-Abfrage wenn -ApiUser/-ApiPassword fehlen (OS4K-5).
 #      2026-07-30: Neu: Spalte "department" aus PERSPORT hinter displayname (Issue #5).
+#      2026-12-22: Neu: Spalten "company", "location", "building", "room" (longname), "text1", "text2"
+#                  aus PERSPORT hinter department.
 #
 # .PARAMETER ApiPath
 #    Pfad zur API-Executable.
@@ -201,7 +203,7 @@ if ([string]::IsNullOrWhiteSpace($ApiPasswordKlartext)) {
 }
 
 # --- Version ---
-$ScriptVersion = "M31.20260825.1532"
+$ScriptVersion = "M32.20261222.1455"
 Write-Host "os4k2excel Version: $ScriptVersion" -ForegroundColor Cyan
 
 # --- PERFORMANCE: Stapelgröße erhöhen ---
@@ -316,7 +318,7 @@ $tables = @(
     @{ Name = "HUNTGRP_SERVICE"; Fields = "domain,switch_name,group_idx,huntgrp_node_id,overflow_ext" },
     @{ Name = "PICKUPGRP"; Fields = "domain,switch_name,pickupgrpnum,displ,info" },
     @{ Name = "PICKUP_SUB"; Fields = "domain,switch_name,extension,pickupgrpnum" },
-    @{ Name = "PERSPORT"; Fields = "domain,switch_name,extension,connect_type,department" },
+    @{ Name = "PERSPORT"; Fields = "domain,switch_name,extension,connect_type,department,company,location,building,longname,text1,text2" },
     @{ Name = "DEVCONST"; Fields = "adaptor_1,adaptor_2,addon_text,addon_typ,chargeindic,cnt_of_devices,consistent,devconame,devtext1,devtext2,devtext3,devtext4,devtext5,devtext6,devtyp1,devtyp2,devtyp3,devtyp4,devtyp5,devtyp6,display,exact_dev_text,exact_dev_typ,funct_included,handsfree,headset,idcard_rd,info,opticom,recorder,sys_verify,unique_key" }
 )
 
@@ -673,6 +675,12 @@ function Process-PortData {
                         pen                 = $row1.pen
                         displayname         = $row1.displayname
                         department          = if ($row6) { $row6.department } else { $null }
+                        company             = if ($row6) { $row6.company } else { $null }
+                        location            = if ($row6) { $row6.location } else { $null }
+                        building            = if ($row6) { $row6.building } else { $null }
+                        room                = if ($row6) { $row6.longname } else { $null }
+                        text1               = if ($row6) { $row6.text1 } else { $null }
+                        text2               = if ($row6) { $row6.text2 } else { $null }
                         devconame           = $row1.devconame
                         devtext             = $row1.devtext
                         status              = $row1.status
@@ -725,6 +733,12 @@ function Process-PortData {
                     pen                 = $row1.pen
                     displayname         = $row1.displayname
                     department          = if ($row6) { $row6.department } else { $null }
+                    company             = if ($row6) { $row6.company } else { $null }
+                    location            = if ($row6) { $row6.location } else { $null }
+                    building            = if ($row6) { $row6.building } else { $null }
+                    room                = if ($row6) { $row6.longname } else { $null }
+                    text1               = if ($row6) { $row6.text1 } else { $null }
+                    text2               = if ($row6) { $row6.text2 } else { $null }
                     devconame           = $row1.devconame
                     devtext             = $row1.devtext
                     status              = $row1.status
@@ -766,6 +780,15 @@ function Process-PortData {
                     $obj['HVT2_Stift']       = if ($penRow) { $penRow.pin_2 } else { $null }
                 }
                 [PSCustomObject]$obj
+            }
+        }
+
+        # ImportExcel schreibt jeden Text mit "=" am Anfang als Formel; ein ungültiger
+        # Freitext macht damit die ganze Datei unlesbar. Ein führendes Leerzeichen verhindert das.
+        $textColumns = 'displayname','department','company','location','building','room','text1','text2','info','numbering_plan_info','cfw_name','HVT_Info'
+        foreach ($item in $result) {
+            foreach ($column in $textColumns) {
+                if ("$($item.$column)".StartsWith('=')) { $item.$column = " $($item.$column)" }
             }
         }
 
@@ -1241,6 +1264,74 @@ function Process-PortData {
         if ($wsHvtEmpty -and $wsHvtEmpty.Dimension.Rows -gt 1) { $wsHvtEmpty.DeleteRow(2) }
         Close-ExcelPackage $excelHvtEmpty
     }
+
+    # --- Notizen an Kopfzellen, deren Spaltenname vom Originalfeld abweicht ---
+    $hvtNotes = @{}
+    foreach ($n in 1, 2) {
+        $hvtNotes["HVT${n}_Knoten"]      = "Originalfeld: PEN.node_$n"
+        $hvtNotes["HVT${n}_Unterknoten"] = "Originalfeld: PEN.subnode_$n"
+        $hvtNotes["HVT${n}_Bucht"]       = "Originalfeld: PEN.line_$n"
+        $hvtNotes["HVT${n}_Leiste"]      = "Originalfeld: PEN.strip_$n"
+        $hvtNotes["HVT${n}_Stift"]       = "Originalfeld: PEN.pin_$n"
+    }
+
+    $portNotes = @{
+        'room'                = 'Originalfeld: PERSPORT.longname'
+        'text1'               = 'Originalfeld: PERSPORT.text1 (im Manager standardmäßig „Info 1“, kann dort umbenannt sein)'
+        'text2'               = 'Originalfeld: PERSPORT.text2 (im Manager standardmäßig „Info 2“, kann dort umbenannt sein)'
+        'numbering_plan_info' = 'Originalfeld: NUMBERING_PLAN.info'
+        'cfw_dest'            = 'Originalfeld: CFW.dest'
+        'cfw_dtype'           = 'Originalfeld: CFW.dtype (Code in Klartext übersetzt)'
+        'cfw_service'         = 'Originalfeld: CFW.service (Code in Klartext übersetzt)'
+        'cfw_name'            = 'Originalfeld: CFW.name'
+        'cfw_itype'           = 'Originalfeld: CFW.itype (Code in Klartext übersetzt)'
+        'cfw_variant'         = 'Originalfeld: CFW.variant (Code in Klartext übersetzt)'
+        'cfw_activate'        = 'Originalfeld: CFW.activate (Code in Klartext übersetzt)'
+        'PickupGrpNum'        = 'Originalfeld: PICKUP_SUB.pickupgrpnum'
+        'HVT_Info'            = 'Originalfeld: PEN.info'
+    } + $hvtNotes
+
+    $huntNotes = @{
+        'huntgrp_domain'          = 'Originalfeld: HUNTGRP.domain'
+        'huntgrp_switch_name'     = 'Originalfeld: HUNTGRP.switch_name'
+        'huntgrp_huntgrpnum'      = 'Originalfeld: HUNTGRP.huntgrpnum'
+        'huntgrp_name'            = 'Originalfeld: HUNTGRP.name (beim Master ohne Namen grau aus dem Anzeigenamen ergänzt)'
+        'huntgrp_type'            = 'Originalfeld: HUNTGRP.type (Code in Klartext übersetzt)'
+        'huntgrp_position'        = 'Originalfeld: HUNTGRP.position'
+        'huntgrp_extension'       = 'Originalfeld: HUNTGRP.extension'
+        'huntgrp_service'         = 'Originalfeld: HUNTGRP.service'
+        'huntgrp_search_criteria' = 'Originalfeld: HUNTGRP.search_criteria'
+        'huntgrp_info'            = 'Originalfeld: HUNTGRP.info'
+        'huntgrp_overflow_ext'    = 'Originalfeld: HUNTGRP_SERVICE.overflow_ext'
+    }
+
+    $penSheetNotes = @{
+        'Switch'          = 'Originalfeld: PEN.switch_name'
+        'Baugruppentyp'   = 'Originalfeld: PEN.cardtyp (Code in Klartext übersetzt)'
+        'Reserviert'      = 'Originalfeld: PEN.reserved (Code in Klartext übersetzt)'
+        'Reserviert_Zeit' = 'Originalfeld: PEN.reserved_time'
+        'Beschreibung'    = 'Originalfeld: PEN.info'
+        'LIN_1'           = 'Originalfeld: PEN.lin1'
+        'LIN_2'           = 'Originalfeld: PEN.lin2'
+        'S0_Bus'          = 'Originalfeld: PEN.ctr_for_busy'
+    } + $hvtNotes
+
+    $sheetNotes = @{ 'Gesamt' = $portNotes; 'Sammelanschluss' = $huntNotes; 'HVT' = $penSheetNotes }
+    foreach ($pair in $DomainSwitchPairs) { $sheetNotes["$($pair.Domain)-$($pair.SwitchName)"] = $portNotes }
+
+    $excelNotes = Open-ExcelPackage -Path $ExcelFilePath
+    foreach ($wsName in $sheetNotes.Keys) {
+        $ws = $excelNotes.Workbook.Worksheets[$wsName]
+        if (-not $ws) { continue }
+        foreach ($cell in $ws.Cells["1:1"]) {
+            $header = "$($cell.Value)"
+            if ($sheetNotes[$wsName].ContainsKey($header) -and -not $cell.Comment) {
+                $note = $cell.AddComment($sheetNotes[$wsName][$header], "os4k2excel")
+                $note.AutoFit = $true
+            }
+        }
+    }
+    Close-ExcelPackage $excelNotes
 
     Write-Host "Verarbeitung abgeschlossen." -ForegroundColor Green
     "Verarbeitung abgeschlossen." | Out-File -FilePath $LogFilePath -Append
