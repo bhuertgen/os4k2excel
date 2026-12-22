@@ -783,6 +783,15 @@ function Process-PortData {
             }
         }
 
+        # ImportExcel schreibt jeden Text mit "=" am Anfang als Formel; ein ungültiger
+        # Freitext macht damit die ganze Datei unlesbar. Ein führendes Leerzeichen verhindert das.
+        $textColumns = 'displayname','department','company','location','building','room','text1','text2','info','numbering_plan_info','cfw_name','HVT_Info'
+        foreach ($item in $result) {
+            foreach ($column in $textColumns) {
+                if ("$($item.$column)".StartsWith('=')) { $item.$column = " $($item.$column)" }
+            }
+        }
+
         $allResults += $result
 
         # Summen pro Standort
@@ -846,6 +855,25 @@ function Process-PortData {
                 if ($tdmCol -gt 0) {
                     $ws.Cells[$lastRow, $tdmCol].Style.Fill.BackgroundColor.SetColor([System.Drawing.Color]::Yellow)
                 }
+            }
+        }
+    }
+
+    # 2a2. Notiz an Kopfzellen, deren Spaltenname nicht für sich selbst spricht
+    $headerNotes = @{
+        'room'  = 'API-Feld: longname'
+        'text1' = 'API-Feld: text1 (im Manager standardmäßig „Info 1“, kann dort umbenannt sein)'
+        'text2' = 'API-Feld: text2 (im Manager standardmäßig „Info 2“, kann dort umbenannt sein)'
+    }
+    $noteSheets = @($DomainSwitchPairs | ForEach-Object { "$($_.Domain)-$($_.SwitchName)" }) + "Gesamt"
+    foreach ($wsName in $noteSheets) {
+        $ws = $excel.Workbook.Worksheets[$wsName]
+        if (-not $ws) { continue }
+        foreach ($cell in $ws.Cells["1:1"]) {
+            $header = "$($cell.Value)"
+            if ($headerNotes.ContainsKey($header) -and -not $cell.Comment) {
+                $note = $cell.AddComment($headerNotes[$header], "os4k2excel")
+                $note.AutoFit = $true
             }
         }
     }

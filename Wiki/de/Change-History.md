@@ -6,6 +6,8 @@
 |---|---|
 | 2026-12-22 | **Neu:** Spalten `company` (Firma), `location` (Standort), `building` (Gebäude), `room` (Raum), `text1` und `text2` direkt hinter `department` in den Standort-Blättern und im Blatt "Gesamt" |
 | 2026-12-22 | `room` stammt aus dem API-Feld `longname`, das in PERSPORT laut Dokumentation nur 10 Zeichen fasst |
+| 2026-12-22 | Die Kopfzellen `room`, `text1` und `text2` tragen eine Excel-Notiz mit dem API-Feldnamen (beim Überfahren mit der Maus sichtbar) |
+| 2026-12-22 | **Fehlerbehebung:** Freitexte mit `=` am Anfang wurden als Excel-Formel geschrieben und konnten die Datei unlesbar machen; sie erhalten jetzt ein führendes Leerzeichen |
 | 2026-12-22 | Die Werte stammen aus der ohnehin abgefragten Tabelle PERSPORT, die sie aus PERSDAT mitführt — kein zusätzlicher API-Aufruf |
 
 ## Version M31.20260825 (Meilenstein 31)
