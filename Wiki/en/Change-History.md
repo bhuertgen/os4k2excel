@@ -6,7 +6,8 @@
 
 | Date | Change |
 |---|---|
-| 2026-12-22 | **New:** `company`, `text1` and `text2` columns directly after `department`, on the per-site sheets and on "Gesamt" |
+| 2026-12-22 | **New:** `company`, `location`, `building`, `room`, `text1` and `text2` columns directly after `department`, on the per-site sheets and on "Gesamt" |
+| 2026-12-22 | `room` is taken from the API field `longname`, which holds only 10 characters in PERSPORT according to the documentation |
 | 2026-12-22 | the values come from the PERSPORT table the script already queries, which carries them over from PERSDAT — no extra API call |
 
 ## Version M31.20260825 (milestone 31)

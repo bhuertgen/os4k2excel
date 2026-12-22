@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Version
 
-Current: **M32.20261222.1435** — Format: `M<Meilenstein>.<Datum:yyyymmdd>.<Zeit:hhmm>`
+Current: **M32.20261222.1448** — Format: `M<Meilenstein>.<Datum:yyyymmdd>.<Zeit:hhmm>`
 
 ## Project Overview
 

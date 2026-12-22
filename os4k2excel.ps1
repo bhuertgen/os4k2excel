@@ -1,6 +1,6 @@
 ﻿# .SYNOPSIS
 #    os4k2excel - OpenScape 4000 Port & Lizenz Export
-#    Version: M32.20261222.1435
+#    Version: M32.20261222.1448
 #
 #    Verarbeitet PORT-Daten aus der OpenScape 4000 API und erstellt eine Excel-Datei mit verknüpften Daten.
 #
@@ -30,7 +30,8 @@
 #      2026-03-17: Neu: PEN/HVT-Zuordnung via -IncludePenData (OS4K-4).
 #      2026-03-24: Neu: Interaktive Credential-Abfrage wenn -ApiUser/-ApiPassword fehlen (OS4K-5).
 #      2026-07-30: Neu: Spalte "department" aus PERSPORT hinter displayname (Issue #5).
-#      2026-12-22: Neu: Spalten "company", "text1", "text2" aus PERSPORT hinter department.
+#      2026-12-22: Neu: Spalten "company", "location", "building", "room" (longname), "text1", "text2"
+#                  aus PERSPORT hinter department.
 #
 # .PARAMETER ApiPath
 #    Pfad zur API-Executable.
@@ -202,7 +203,7 @@ if ([string]::IsNullOrWhiteSpace($ApiPasswordKlartext)) {
 }
 
 # --- Version ---
-$ScriptVersion = "M32.20261222.1435"
+$ScriptVersion = "M32.20261222.1448"
 Write-Host "os4k2excel Version: $ScriptVersion" -ForegroundColor Cyan
 
 # --- PERFORMANCE: Stapelgröße erhöhen ---
@@ -317,7 +318,7 @@ $tables = @(
     @{ Name = "HUNTGRP_SERVICE"; Fields = "domain,switch_name,group_idx,huntgrp_node_id,overflow_ext" },
     @{ Name = "PICKUPGRP"; Fields = "domain,switch_name,pickupgrpnum,displ,info" },
     @{ Name = "PICKUP_SUB"; Fields = "domain,switch_name,extension,pickupgrpnum" },
-    @{ Name = "PERSPORT"; Fields = "domain,switch_name,extension,connect_type,department,company,text1,text2" },
+    @{ Name = "PERSPORT"; Fields = "domain,switch_name,extension,connect_type,department,company,location,building,longname,text1,text2" },
     @{ Name = "DEVCONST"; Fields = "adaptor_1,adaptor_2,addon_text,addon_typ,chargeindic,cnt_of_devices,consistent,devconame,devtext1,devtext2,devtext3,devtext4,devtext5,devtext6,devtyp1,devtyp2,devtyp3,devtyp4,devtyp5,devtyp6,display,exact_dev_text,exact_dev_typ,funct_included,handsfree,headset,idcard_rd,info,opticom,recorder,sys_verify,unique_key" }
 )
 
@@ -675,6 +676,9 @@ function Process-PortData {
                         displayname         = $row1.displayname
                         department          = if ($row6) { $row6.department } else { $null }
                         company             = if ($row6) { $row6.company } else { $null }
+                        location            = if ($row6) { $row6.location } else { $null }
+                        building            = if ($row6) { $row6.building } else { $null }
+                        room                = if ($row6) { $row6.longname } else { $null }
                         text1               = if ($row6) { $row6.text1 } else { $null }
                         text2               = if ($row6) { $row6.text2 } else { $null }
                         devconame           = $row1.devconame
@@ -730,6 +734,9 @@ function Process-PortData {
                     displayname         = $row1.displayname
                     department          = if ($row6) { $row6.department } else { $null }
                     company             = if ($row6) { $row6.company } else { $null }
+                    location            = if ($row6) { $row6.location } else { $null }
+                    building            = if ($row6) { $row6.building } else { $null }
+                    room                = if ($row6) { $row6.longname } else { $null }
                     text1               = if ($row6) { $row6.text1 } else { $null }
                     text2               = if ($row6) { $row6.text2 } else { $null }
                     devconame           = $row1.devconame
